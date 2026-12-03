@@ -2,54 +2,76 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>About | LMS: Let Me Submit</title>
-  <meta name="description" content="A personal deadline board that puts every assignment from every course in one list.">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F766E'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="logo" href="index.html">
-        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-          <rect width="30" height="30" rx="8" fill="#0F766E"/>
-          <path d="M8.5 15.5l4.2 4.2 8.8-9.4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span><b>LMS:</b> Let Me Submit</span>
-      </a>
-      <button class="menu-button" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
-      <nav aria-label="Main">
-        <ul class="nav-links" id="nav-links">
-          <li><a href="index.html">Dashboard</a></li>
-          <li><a href="assignments.html">Assignments</a></li>
-          <li><a href="courses.html">Courses</a></li>
-          <li><a href="calendar.html">Calendar</a></li>
-          <li><a href="about.html" class="active" aria-current="page">About</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+<body data-page="about">
+  <header id="site-header" class="site-header"></header>
 
-  <main class="container">
+  <main class="container narrow">
     <div class="page-head">
       <div>
         <h1>About</h1>
-        <p>What Let Me Submit is and how to use it.</p>
+        <p class="page-subtitle">What Let Me Submit is and how to use it.</p>
       </div>
     </div>
 
-    <div class="empty">
-      <p>This page is coming in the next update.</p>
-      <a class="btn" href="index.html">Back to Dashboard</a>
-    </div>
+    <section class="panel">
+      <h2>What is this?</h2>
+      <p>
+        LMS: Let Me Submit is a personal deadline board. It puts every assignment from every course
+        into one list, sorted by how soon it is due, so you can see what to do next.
+      </p>
+      <p>
+        It does not replace the school LMS. You still submit your work on the LMS.
+        You can also add personal tasks, such as team meetings or quizzes on other sites.
+      </p>
+    </section>
+
+    <section class="panel">
+      <h2>How to use it in 3 steps</h2>
+      <ol class="steps">
+        <li>
+          <strong>Add your courses.</strong>
+          On the <a class="text-link" href="courses.html">Courses</a> page, add each course and pick a color.
+        </li>
+        <li>
+          <strong>Add your tasks.</strong>
+          On the <a class="text-link" href="assignments.html">Assignments</a> page, click "+ Add task"
+          and fill in the title, course and due date. If you leave the time empty, it is due at 23:59.
+        </li>
+        <li>
+          <strong>Update the status as you go.</strong>
+          Click the status button to move a task from To do to In progress to Done.
+          The <a class="text-link" href="index.html">Dashboard</a> always shows what is most urgent.
+        </li>
+      </ol>
+    </section>
+
+    <section class="panel">
+      <h2>Your data stays in this browser</h2>
+      <p>
+        There is no account and no server. Your courses and tasks are saved only in this browser
+        (localStorage). They are not sent anywhere.
+      </p>
+      <p class="muted">
+        If you clear your browser data, or open the site in another browser or on another device,
+        you will not see the same tasks.
+      </p>
+    </section>
+
+    <section class="panel">
+      <h2>Reset</h2>
+      <p>Delete all your courses and tasks and load the sample data again.</p>
+      <button class="btn btn-danger-solid" type="button" id="reset-button">Reset to sample data</button>
+      <p class="reset-message" id="reset-message" role="status"></p>
+    </section>
   </main>
 
-  <footer class="site-footer">
-    LMS: Let Me Submit · Your data stays in this browser.
-  </footer>
-
+  <script src="js/storage.js"></script>
   <script src="js/common.js"></script>
 </body>
 </html>

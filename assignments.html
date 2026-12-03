@@ -2,103 +2,87 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Assignments | LMS: Let Me Submit</title>
-  <meta name="description" content="Every task from every course in one list, sorted by due date.">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F766E'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="logo" href="index.html">
-        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-          <rect width="30" height="30" rx="8" fill="#0F766E"/>
-          <path d="M8.5 15.5l4.2 4.2 8.8-9.4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span><b>LMS:</b> Let Me Submit</span>
-      </a>
-      <button class="menu-button" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
-      <nav aria-label="Main">
-        <ul class="nav-links" id="nav-links">
-          <li><a href="index.html">Dashboard</a></li>
-          <li><a href="assignments.html" class="active" aria-current="page">Assignments</a></li>
-          <li><a href="courses.html">Courses</a></li>
-          <li><a href="calendar.html">Calendar</a></li>
-          <li><a href="about.html">About</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+<body data-page="assignments">
+  <header id="site-header" class="site-header"></header>
 
   <main class="container">
     <div class="page-head">
       <div>
         <h1>Assignments</h1>
-        <p>Every task from every course, closest deadline first.</p>
+        <p class="page-subtitle">Every task from every course, closest deadline first.</p>
       </div>
       <button class="btn btn-primary" type="button" id="add-button">+ Add task</button>
     </div>
 
-    <div class="filters">
-      <select id="filter-course" aria-label="Filter by course"></select>
-      <select id="filter-status" aria-label="Filter by status">
-        <option value="all">All status</option>
-        <option value="todo">To do</option>
-        <option value="doing">In progress</option>
-        <option value="done">Done</option>
-      </select>
-      <input type="search" id="filter-search" placeholder="Search by title" aria-label="Search by title">
-      <button class="btn" type="button" id="clear-filters">Clear</button>
-    </div>
+    <section class="filter-row" aria-label="Filter and search">
+      <label class="filter-item">
+        <span class="filter-label">Course</span>
+        <select id="course-filter"></select>
+      </label>
+      <label class="filter-item">
+        <span class="filter-label">Status</span>
+        <select id="status-filter">
+          <option value="all">All statuses</option>
+          <option value="todo">To do</option>
+          <option value="doing">In progress</option>
+          <option value="done">Done</option>
+        </select>
+      </label>
+      <label class="filter-item filter-search">
+        <span class="filter-label">Search</span>
+        <input type="search" id="search-input" placeholder="Search by title" autocomplete="off">
+      </label>
+      <button class="btn btn-secondary" type="button" id="clear-button">Clear</button>
+    </section>
 
-    <div id="list-area"></div>
+    <div id="task-groups"></div>
   </main>
 
-  <footer class="site-footer">
-    LMS: Let Me Submit · Your data stays in this browser.
-  </footer>
-
-  <dialog id="task-dialog">
-    <form class="task-form" id="task-form" novalidate>
+  <!-- Add and edit use the same pop-up form. -->
+  <dialog class="modal" id="task-dialog" aria-labelledby="form-title">
+    <form id="task-form" novalidate>
       <h2 id="form-title">Add task</h2>
 
-      <div class="field" id="field-title">
-        <label for="input-title">Title</label>
-        <input type="text" id="input-title" maxlength="120" placeholder="e.g. Lab report 5">
-        <p class="error" id="error-title" hidden>Please enter a title.</p>
+      <div class="field">
+        <label for="title-input">Title</label>
+        <input type="text" id="title-input" maxlength="200" placeholder="e.g. Lab report 5">
+        <p class="field-error" id="title-error"></p>
       </div>
 
       <div class="field">
-        <label for="input-course">Course</label>
-        <select id="input-course"></select>
+        <label for="course-input">Course</label>
+        <select id="course-input"></select>
+        <p class="field-error" id="course-error"></p>
       </div>
 
       <div class="field-row">
-        <div class="field" id="field-date">
-          <label for="input-date">Due date</label>
-          <input type="date" id="input-date">
-          <p class="error" id="error-date" hidden>Please pick a due date.</p>
+        <div class="field">
+          <label for="date-input">Due date</label>
+          <input type="date" id="date-input" min="2000-01-01" max="2099-12-31">
+          <p class="field-error" id="date-error"></p>
         </div>
         <div class="field">
-          <label for="input-time">Due time</label>
-          <input type="time" id="input-time">
-          <p class="hint">Empty means 23:59</p>
+          <label for="time-input">Due time <span class="optional">(optional)</span></label>
+          <input type="time" id="time-input">
+          <p class="field-hint">Empty means 23:59</p>
         </div>
       </div>
 
-      <div class="field">
-        <label for="input-type">Type</label>
-        <select id="input-type">
-          <option value="lms">LMS assignment</option>
-          <option value="personal">Personal task</option>
-        </select>
-      </div>
+      <fieldset class="field">
+        <legend>Type</legend>
+        <label class="radio"><input type="radio" name="type" value="lms" checked> LMS assignment</label>
+        <label class="radio"><input type="radio" name="type" value="personal"> Personal task</label>
+      </fieldset>
 
-      <div class="form-actions">
-        <button class="btn" type="button" id="cancel-button">Cancel</button>
-        <button class="btn btn-primary" type="submit" id="save-button">Add</button>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" id="cancel-button">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save</button>
       </div>
     </form>
   </dialog>

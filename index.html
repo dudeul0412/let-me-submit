@@ -2,80 +2,55 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dashboard | LMS: Let Me Submit</title>
-  <meta name="description" content="A personal deadline board that puts every assignment from every course in one list.">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F766E'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="logo" href="index.html">
-        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-          <rect width="30" height="30" rx="8" fill="#0F766E"/>
-          <path d="M8.5 15.5l4.2 4.2 8.8-9.4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span><b>LMS:</b> Let Me Submit</span>
-      </a>
-      <button class="menu-button" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
-      <nav aria-label="Main">
-        <ul class="nav-links" id="nav-links">
-          <li><a href="index.html" class="active" aria-current="page">Dashboard</a></li>
-          <li><a href="assignments.html">Assignments</a></li>
-          <li><a href="courses.html">Courses</a></li>
-          <li><a href="calendar.html">Calendar</a></li>
-          <li><a href="about.html">About</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+<body data-page="dashboard">
+  <header id="site-header" class="site-header"></header>
 
   <main class="container">
     <div class="page-head">
       <div>
         <h1>Dashboard</h1>
-        <p id="today-line"></p>
+        <p class="page-subtitle" id="today-text"></p>
       </div>
-      <a class="btn btn-primary" href="assignments.html?add=1">+ Add task</a>
+      <a class="btn btn-primary" href="assignments.html#add">+ Add task</a>
     </div>
 
-    <section class="cards" aria-label="Summary">
-      <div class="card">
-        <p class="card-label">Left</p>
-        <p class="card-number" id="count-left">0</p>
-        <p class="card-hint">not done yet</p>
+    <section class="summary-grid" aria-label="Summary">
+      <div class="summary-card">
+        <p class="summary-label">Left</p>
+        <p class="summary-number" id="count-left">0</p>
+        <p class="summary-note">tasks not done</p>
       </div>
-      <div class="card">
-        <p class="card-label">This week</p>
-        <p class="card-number" id="count-week">0</p>
-        <p class="card-hint">due in the next 7 days</p>
+      <div class="summary-card">
+        <p class="summary-label">This week</p>
+        <p class="summary-number" id="count-week">0</p>
+        <p class="summary-note">due in the next 7 days</p>
       </div>
-      <div class="card" id="card-overdue">
-        <p class="card-label">Overdue</p>
-        <p class="card-number" id="count-overdue">0</p>
-        <p class="card-hint">past the due time</p>
+      <div class="summary-card summary-overdue">
+        <p class="summary-label">Overdue</p>
+        <p class="summary-number" id="count-overdue">0</p>
+        <p class="summary-note">past the due time</p>
       </div>
-      <div class="card">
-        <p class="card-label">Done</p>
-        <p class="card-number" id="count-done">0</p>
-        <p class="card-hint">marked as done</p>
+      <div class="summary-card summary-done">
+        <p class="summary-label">Done</p>
+        <p class="summary-number" id="count-done">0</p>
+        <p class="summary-note">tasks finished</p>
       </div>
     </section>
 
     <section class="panel">
       <div class="panel-head">
         <h2>Most urgent</h2>
-        <a href="assignments.html">See all tasks</a>
+        <a class="text-link" href="assignments.html">See all tasks</a>
       </div>
       <ul class="task-list" id="urgent-list"></ul>
     </section>
   </main>
-
-  <footer class="site-footer">
-    LMS: Let Me Submit · Your data stays in this browser.
-  </footer>
 
   <script src="js/storage.js"></script>
   <script src="js/common.js"></script>

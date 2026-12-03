@@ -2,54 +2,44 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Courses | LMS: Let Me Submit</title>
-  <meta name="description" content="A personal deadline board that puts every assignment from every course in one list.">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F766E'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="logo" href="index.html">
-        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-          <rect width="30" height="30" rx="8" fill="#0F766E"/>
-          <path d="M8.5 15.5l4.2 4.2 8.8-9.4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span><b>LMS:</b> Let Me Submit</span>
-      </a>
-      <button class="menu-button" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
-      <nav aria-label="Main">
-        <ul class="nav-links" id="nav-links">
-          <li><a href="index.html">Dashboard</a></li>
-          <li><a href="assignments.html">Assignments</a></li>
-          <li><a href="courses.html" class="active" aria-current="page">Courses</a></li>
-          <li><a href="calendar.html">Calendar</a></li>
-          <li><a href="about.html">About</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+<body data-page="courses">
+  <header id="site-header" class="site-header"></header>
 
   <main class="container">
     <div class="page-head">
       <div>
         <h1>Courses</h1>
-        <p>Progress for each course, with its own color.</p>
+        <p class="page-subtitle">How much is done in each course.</p>
       </div>
     </div>
 
-    <div class="empty">
-      <p>This page is coming in the next update.</p>
-      <a class="btn" href="index.html">Back to Dashboard</a>
-    </div>
+    <section class="course-grid" id="course-list" aria-label="Course list"></section>
+
+    <section class="panel add-course">
+      <h2>Add course</h2>
+      <form id="course-form" class="course-form" novalidate>
+        <div class="field">
+          <label for="course-name">Course name</label>
+          <input type="text" id="course-name" maxlength="40" placeholder="e.g. Operating Systems">
+          <p class="field-error" id="course-name-error"></p>
+        </div>
+        <div class="field field-color">
+          <label for="course-color">Color</label>
+          <input type="color" id="course-color" value="#2563EB">
+        </div>
+        <button class="btn btn-primary" type="submit">Add course</button>
+      </form>
+    </section>
   </main>
 
-  <footer class="site-footer">
-    LMS: Let Me Submit · Your data stays in this browser.
-  </footer>
-
+  <script src="js/storage.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/courses.js"></script>
 </body>
 </html>

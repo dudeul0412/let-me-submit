@@ -1,96 +1,134 @@
-// assignments.js
-// the main list: filters, add / edit / delete, one-click status change
+// Assignments: one list of every task, with filters, status buttons and the add/edit form.
 
 let data = loadData();
-let doneOpen = false; // remember if the done group is open
-let editingId = null; // null means the form is adding a new task
+let doneOpen = false;   // The Done group is folded by default.
+let editingId = null;   // null = adding a new task, otherwise the id being edited.
 
-const listArea = document.getElementById("list-area");
-const courseFilter = document.getElementById("filter-course");
-const statusFilter = document.getElementById("filter-status");
-const searchBox = document.getElementById("filter-search");
+const courseFilter = document.getElementById('course-filter');
+const statusFilter = document.getElementById('status-filter');
+const searchInput = document.getElementById('search-input');
+const groupsBox = document.getElementById('task-groups');
 
-const dialog = document.getElementById("task-dialog");
-const form = document.getElementById("task-form");
-const titleInput = document.getElementById("input-title");
-const courseInput = document.getElementById("input-course");
-const dateInput = document.getElementById("input-date");
-const timeInput = document.getElementById("input-time");
-const typeInput = document.getElementById("input-type");
+const dialog = document.getElementById('task-dialog');
+const form = document.getElementById('task-form');
+const titleInput = document.getElementById('title-input');
+const courseInput = document.getElementById('course-input');
+const dateInput = document.getElementById('date-input');
+const timeInput = document.getElementById('time-input');
 
-// ---------- course dropdowns ----------
+setupPage();
 
-function fillCourseOptions() {
-  let filterHtml = '<option value="all">All courses</option>';
-  let formHtml = "";
-  for (const c of data.courses) {
-    filterHtml += `<option value="${c.id}">${escapeHtml(c.name)}</option>`;
-    formHtml += `<option value="${c.id}">${escapeHtml(c.name)}</option>`;
+
+// ----- Setup -----
+
+function setupPage() {
+  fillCourseFilter();
+
+  // Courses page links here with ?course=<id> to show one course.
+  const params = new URLSearchParams(location.search);
+  const courseFromUrl = params.get('course');
+  if (courseFromUrl && findCourse(data.courses, courseFromUrl)) {
+    courseFilter.value = courseFromUrl;
   }
-  if (data.courses.length === 0) {
-    formHtml = '<option value="">No course</option>';
-  }
-  courseFilter.innerHTML = filterHtml;
-  courseInput.innerHTML = formHtml;
+
+  courseFilter.addEventListener('change', renderList);
+  statusFilter.addEventListener('change', renderList);
+  searchInput.addEventListener('input', renderList);
+  document.getElementById('clear-button').addEventListener('click', function () {
+    clearFilters();
+    renderList();
+  });
+
+  document.getElementById('add-button').addEventListener('click', function () {
+    openForm(null);
+  });
+  document.getElementById('cancel-button').addEventListener('click', function () {
+    dialog.close();
+  });
+  form.addEventListener('submit', saveForm);
+
+  // One click listener for every button inside the list.
+  groupsBox.addEventListener('click', handleListClick);
+
+  renderList();
+  handleHash();
 }
 
-// ---------- list ----------
-
-function isFiltering() {
-  return courseFilter.value !== "all" || statusFilter.value !== "all" || searchBox.value.trim() !== "";
+// "#add" opens the form. "#<task id>" (from the Dashboard) shows that task.
+function handleHash() {
+  const hash = decodeURIComponent(location.hash.slice(1));
+  if (hash === '') {
+    return;
+  }
+  const task = findTask(hash);
+  if (hash === 'add') {
+    openForm(null);
+  } else if (task) {
+    // A done task is inside the folded Done group, so open it first.
+    if (task.status === 'done') {
+      doneOpen = true;
+      renderList();
+    }
+    highlightTask(hash);
+  }
+  // Remove the hash so a refresh does not repeat it.
+  history.replaceState(null, '', location.pathname + location.search);
 }
 
+function fillCourseFilter() {
+  let html = '<option value="all">All courses</option>';
+  for (const course of data.courses) {
+    html += `<option value="${escapeHtml(course.id)}">${escapeHtml(course.name)}</option>`;
+  }
+  courseFilter.innerHTML = html;
+}
+
+function clearFilters() {
+  courseFilter.value = 'all';
+  statusFilter.value = 'all';
+  searchInput.value = '';
+}
+
+
+// ----- Finding and filtering -----
+
+function findTask(id) {
+  for (const task of data.assignments) {
+    if (task.id === id) {
+      return task;
+    }
+  }
+  return null;
+}
+
+// Course, status and search all work together.
 function getFilteredTasks() {
-  const course = courseFilter.value;
+  const courseId = courseFilter.value;
   const status = statusFilter.value;
-  const word = searchBox.value.trim().toLowerCase();
+  const keyword = searchInput.value.trim().toLowerCase();
 
-  return data.tasks.filter((task) => {
-    if (course !== "all" && task.courseId !== course) return false;
-    if (status !== "all" && task.status !== status) return false;
-    if (word && !task.title.toLowerCase().includes(word)) return false;
+  return data.assignments.filter(function (task) {
+    if (courseId !== 'all' && task.courseId !== courseId) {
+      return false;
+    }
+    if (status !== 'all' && task.status !== status) {
+      return false;
+    }
+    if (keyword !== '' && !task.title.toLowerCase().includes(keyword)) {
+      return false;
+    }
     return true;
   });
 }
 
-function taskRow(task) {
-  const course = findCourse(data, task.courseId);
-  const urgency = urgencyText(task);
-  let meta = escapeHtml(course.name) + " · " + formatDue(task) + " · " + TYPE_LABELS[task.type];
-  if (urgency) {
-    meta += ' · <span class="urgency">' + urgency + "</span>";
-  }
 
-  return `
-    <li class="task ${urgencyClass(task)}" id="task-${task.id}">
-      <span class="course-dot" style="background:${course.color}"></span>
-      <div class="task-main">
-        <p class="task-title" title="${escapeHtml(task.title)}">${escapeHtml(task.title)}</p>
-        <p class="task-meta">${meta}</p>
-      </div>
-      <div class="task-side">
-        <span class="dday">${dDayLabel(task)}</span>
-        <button class="status-btn status-${task.status}" type="button" data-action="status" data-id="${task.id}"
-          title="Click to change status">${STATUS_LABELS[task.status]}</button>
-        <button class="text-btn" type="button" data-action="edit" data-id="${task.id}">Edit</button>
-        <button class="text-btn danger" type="button" data-action="delete" data-id="${task.id}">Delete</button>
-      </div>
-    </li>`;
-}
+// ----- Drawing the list -----
 
-function groupBlock(title, tasks) {
-  return `
-    <section class="group">
-      <h2 class="group-title">${title} <span class="count">(${tasks.length})</span></h2>
-      <ul class="task-list">${tasks.map(taskRow).join("")}</ul>
-    </section>`;
-}
-
-function render() {
-  if (data.tasks.length === 0) {
-    listArea.innerHTML = `
-      <div class="empty">
-        <p>No tasks yet.</p>
+function renderList() {
+  if (data.assignments.length === 0) {
+    groupsBox.innerHTML = `
+      <div class="empty-state">
+        <p>No tasks yet</p>
         <button class="btn btn-primary" type="button" data-action="add">+ Add task</button>
       </div>`;
     return;
@@ -98,187 +136,267 @@ function render() {
 
   const tasks = getFilteredTasks();
   if (tasks.length === 0) {
-    listArea.innerHTML = `
-      <div class="empty">
-        <p>No tasks match.</p>
-        <button class="btn" type="button" data-action="clear">Clear</button>
+    groupsBox.innerHTML = `
+      <div class="empty-state">
+        <p>No tasks match</p>
+        <button class="btn btn-secondary" type="button" data-action="clear">Clear</button>
       </div>`;
     return;
   }
 
-  const groups = groupTasks(tasks, data);
-  let html = "";
-  if (groups.overdue.length > 0) html += groupBlock("Overdue", groups.overdue);
-  if (groups.upcoming.length > 0) html += groupBlock("Upcoming", groups.upcoming);
+  const groups = groupTasks(tasks, data.courses);
+  // Open Done by itself when the user filters for Done tasks.
+  const showDone = doneOpen || statusFilter.value === 'done';
 
-  // done is folded by default so the list stays short
-  if (groups.done.length > 0) {
-    html += `
-      <details class="group" id="done-group" ${doneOpen ? "open" : ""}>
-        <summary class="group-title">Done <span class="count">(${groups.done.length})</span></summary>
-        <ul class="task-list">${groups.done.map(taskRow).join("")}</ul>
-      </details>`;
+  groupsBox.innerHTML =
+    renderGroup('overdue', 'Overdue', groups.overdue, true) +
+    renderGroup('upcoming', 'Upcoming', groups.upcoming, true) +
+    renderGroup('done', 'Done', groups.done, showDone);
+}
+
+function renderGroup(key, name, tasks, isOpen) {
+  const title = name + ' (' + tasks.length + ')';
+
+  // The Done group title is a button that folds and unfolds it.
+  let head = `<h2 class="group-title">${title}</h2>`;
+  if (key === 'done') {
+    head = `
+      <h2 class="group-title">
+        <button class="group-toggle" type="button" data-action="toggle-done" aria-expanded="${isOpen}">
+          <span class="arrow" aria-hidden="true">${isOpen ? '▾' : '▸'}</span> ${title}
+        </button>
+      </h2>`;
   }
-  listArea.innerHTML = html;
 
-  // the toggle event does not bubble, so listen on the element itself
-  const doneGroup = document.getElementById("done-group");
-  if (doneGroup) {
-    doneGroup.addEventListener("toggle", () => {
-      doneOpen = doneGroup.open;
-    });
+  if (!isOpen) {
+    return `<section class="group group-${key}">${head}</section>`;
   }
+
+  let rows = '';
+  for (const task of tasks) {
+    rows += renderTaskRow(task);
+  }
+  if (tasks.length === 0) {
+    rows = '<li class="group-empty">Nothing here.</li>';
+  }
+  return `<section class="group group-${key}">${head}<ul class="task-list">${rows}</ul></section>`;
 }
 
-// short highlight so the user can see what changed
-function flashTask(id, scroll) {
-  const row = document.getElementById("task-" + id);
-  if (!row) return;
-  if (scroll) row.scrollIntoView({ block: "center", behavior: "smooth" });
-  row.classList.remove("flash");
-  void row.offsetWidth; // restart the animation
-  row.classList.add("flash");
+function renderTaskRow(task) {
+  const courseName = getCourseName(data.courses, task.courseId);
+  const color = getCourseColor(data.courses, task.courseId);
+  const title = escapeHtml(task.title);
+  const id = escapeHtml(task.id);
+
+  return `
+    <li class="task-row urgency-${getUrgency(task)}" id="row-${id}">
+      <span class="course-dot" style="background:${color}" aria-hidden="true"></span>
+      <div class="task-main">
+        <p class="task-title" title="${title}">${title}</p>
+        <p class="task-meta">${escapeHtml(courseName)} · ${formatDue(task.due)} · ${TYPE_LABELS[task.type]}</p>
+      </div>
+      <div class="task-side">
+        ${renderBadge(task)}
+        <button class="status-btn status-${task.status}" type="button" data-action="status" data-id="${id}"
+          title="Click to change the status">${STATUS_LABELS[task.status]}</button>
+        <button class="btn-small" type="button" data-action="edit" data-id="${id}">Edit</button>
+        <button class="btn-small btn-danger" type="button" data-action="delete" data-id="${id}">Delete</button>
+      </div>
+    </li>`;
 }
 
-function clearFilters() {
-  courseFilter.value = "all";
-  statusFilter.value = "all";
-  searchBox.value = "";
-  render();
+// Scroll to a task row and flash it for a moment.
+function highlightTask(id) {
+  const row = document.getElementById('row-' + id);
+  if (!row) {
+    return;
+  }
+  row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  row.classList.add('flash');
+  setTimeout(function () {
+    row.classList.remove('flash');
+  }, 2000);
 }
 
-// ---------- actions on each row ----------
 
-listArea.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-action]");
-  if (!button) return;
+// ----- Buttons in the list -----
 
+function handleListClick(event) {
+  const button = event.target.closest('button[data-action]');
+  if (!button) {
+    return;
+  }
   const action = button.dataset.action;
-  const task = data.tasks.find((t) => t.id === button.dataset.id);
+  const id = button.dataset.id;
 
-  if (action === "add") {
+  if (action === 'status') {
+    changeStatus(id);
+  } else if (action === 'edit') {
+    openForm(findTask(id));
+  } else if (action === 'delete') {
+    deleteTask(id);
+  } else if (action === 'toggle-done') {
+    doneOpen = !doneOpen;
+    renderList();
+  } else if (action === 'add') {
     openForm(null);
-  } else if (action === "clear") {
+  } else if (action === 'clear') {
     clearFilters();
-  } else if (action === "status" && task) {
-    task.status = NEXT_STATUS[task.status];
-    if (task.status === "done") doneOpen = true; // so the task does not disappear from view
-    saveData(data);
-    render();
-    flashTask(task.id, false);
-  } else if (action === "edit" && task) {
-    openForm(task);
-  } else if (action === "delete" && task) {
-    if (confirm('Delete "' + task.title + '"?')) {
-      data.tasks = data.tasks.filter((t) => t.id !== task.id);
-      saveData(data);
-      render();
-    }
+    renderList();
   }
-});
-
-courseFilter.addEventListener("change", render);
-statusFilter.addEventListener("change", render);
-searchBox.addEventListener("input", render);
-document.getElementById("clear-filters").addEventListener("click", clearFilters);
-
-// ---------- add / edit form ----------
-
-function showError(fieldId, errorId, show) {
-  document.getElementById(fieldId).classList.toggle("has-error", show);
-  document.getElementById(errorId).hidden = !show;
 }
+
+// To do -> In progress -> Done -> To do
+function changeStatus(id) {
+  const task = findTask(id);
+  if (task.status === 'todo') {
+    task.status = 'doing';
+  } else if (task.status === 'doing') {
+    task.status = 'done';
+  } else {
+    task.status = 'todo';
+  }
+  saveData(data);
+  renderList();
+
+  // Keep keyboard focus on the same button if the row is still shown.
+  const row = document.getElementById('row-' + id);
+  if (row) {
+    row.querySelector('.status-btn').focus();
+  }
+}
+
+function deleteTask(id) {
+  const task = findTask(id);
+  const ok = confirm('Delete "' + task.title + '"?\nThis cannot be undone.');
+  if (!ok) {
+    return;
+  }
+  data.assignments = data.assignments.filter(function (item) {
+    return item.id !== id;
+  });
+  saveData(data);
+  renderList();
+}
+
+
+// ----- Add and edit form -----
 
 function openForm(task) {
+  clearErrors();
+  fillCourseInput();
   editingId = task ? task.id : null;
-  showError("field-title", "error-title", false);
-  showError("field-date", "error-date", false);
 
   if (task) {
-    document.getElementById("form-title").textContent = "Edit task";
-    document.getElementById("save-button").textContent = "Save";
+    document.getElementById('form-title').textContent = 'Edit task';
     titleInput.value = task.title;
     courseInput.value = task.courseId;
     dateInput.value = task.due.slice(0, 10);
     timeInput.value = task.due.slice(11, 16);
-    typeInput.value = task.type;
+    form.querySelector(`input[name="type"][value="${task.type}"]`).checked = true;
   } else {
-    document.getElementById("form-title").textContent = "Add task";
-    document.getElementById("save-button").textContent = "Add";
+    document.getElementById('form-title').textContent = 'Add task';
     form.reset();
-    // start with the course that is being filtered, it is usually the one you want
-    if (courseFilter.value !== "all") courseInput.value = courseFilter.value;
+    // Start with the course that is being filtered, if any.
+    if (courseFilter.value !== 'all') {
+      courseInput.value = courseFilter.value;
+    }
+  }
+
+  if (data.courses.length === 0) {
+    showError(courseInput, 'course-error', 'Add a course on the Courses page first.');
   }
 
   dialog.showModal();
   titleInput.focus();
 }
 
-form.addEventListener("submit", (event) => {
+function fillCourseInput() {
+  let html = '';
+  for (const course of data.courses) {
+    html += `<option value="${escapeHtml(course.id)}">${escapeHtml(course.name)}</option>`;
+  }
+  courseInput.innerHTML = html;
+}
+
+function showError(input, errorId, message) {
+  input.classList.add('invalid');
+  input.setAttribute('aria-invalid', 'true');
+  document.getElementById(errorId).textContent = message;
+}
+
+function clearErrors() {
+  for (const input of [titleInput, courseInput, dateInput]) {
+    input.classList.remove('invalid');
+    input.removeAttribute('aria-invalid');
+  }
+  document.getElementById('title-error').textContent = '';
+  document.getElementById('course-error').textContent = '';
+  document.getElementById('date-error').textContent = '';
+}
+
+function saveForm(event) {
   event.preventDefault();
+  clearErrors();
 
   const title = titleInput.value.trim();
+  const courseId = courseInput.value;
   const date = dateInput.value;
-  const time = timeInput.value || "23:59";
+  const time = timeInput.value === '' ? '23:59' : timeInput.value.slice(0, 5);
+  const type = form.querySelector('input[name="type"]:checked').value;
 
-  showError("field-title", "error-title", title === "");
-  showError("field-date", "error-date", date === "");
-  if (title === "" || date === "") return;
+  // Show a red message under every empty field.
+  let isValid = true;
+  if (title === '') {
+    showError(titleInput, 'title-error', 'Please enter a title.');
+    isValid = false;
+  }
+  if (!findCourse(data.courses, courseId)) {
+    showError(courseInput, 'course-error', 'Add a course on the Courses page first.');
+    isValid = false;
+  }
+  if (date === '' || !isValidDue(date + 'T' + time)) {
+    showError(dateInput, 'date-error', 'Please choose a due date.');
+    isValid = false;
+  }
+  if (!isValid) {
+    const firstInvalid = form.querySelector('.invalid');
+    firstInvalid.focus();
+    return;
+  }
 
-  let id = editingId;
+  const due = date + 'T' + time;
+  let savedId = editingId;
+
   if (editingId) {
-    const task = data.tasks.find((t) => t.id === editingId);
+    const task = findTask(editingId);
     task.title = title;
-    task.courseId = courseInput.value;
-    task.due = date + "T" + time;
-    task.type = typeInput.value;
+    task.courseId = courseId;
+    task.due = due;
+    task.type = type;
   } else {
-    id = makeId("t");
-    data.tasks.push({
-      id: id,
+    savedId = makeId('task');
+    data.assignments.push({
+      id: savedId,
       title: title,
-      courseId: courseInput.value,
-      due: date + "T" + time,
-      type: typeInput.value,
-      status: "todo",
+      courseId: courseId,
+      due: due,
+      type: type,
+      status: 'todo'
     });
   }
 
   saveData(data);
   dialog.close();
 
-  // a new task should be visible even if the filters would hide it
-  if (!getFilteredTasks().some((t) => t.id === id)) {
-    courseFilter.value = "all";
-    statusFilter.value = "all";
-    searchBox.value = "";
+  // If the filters would hide the new task, clear them so it can be seen.
+  const isShown = getFilteredTasks().some(function (task) {
+    return task.id === savedId;
+  });
+  if (!editingId && !isShown) {
+    clearFilters();
   }
-  render();
-  flashTask(id, true);
-});
 
-document.getElementById("cancel-button").addEventListener("click", () => dialog.close());
-document.getElementById("add-button").addEventListener("click", () => openForm(null));
-
-// ---------- first load ----------
-
-fillCourseOptions();
-render();
-
-// coming from the dashboard "+ Add task" button
-if (new URLSearchParams(location.search).get("add") === "1") {
-  openForm(null);
-}
-
-// coming from a task in the dashboard urgent list
-if (location.hash.startsWith("#task-")) {
-  const id = location.hash.slice(6);
-  const task = data.tasks.find((t) => t.id === id);
-  if (task) {
-    if (task.status === "done") {
-      doneOpen = true;
-      render();
-    }
-    flashTask(id, true);
-  }
+  renderList();
+  highlightTask(savedId);
 }
